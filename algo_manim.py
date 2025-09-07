@@ -3,20 +3,17 @@ from manim import *
 FILE_NAME = "data.txt"
 
 def read_data(filename: str):
-    file = open(filename, "r+")
+    with open(filename, "r", encoding="utf-8") as file:
+        alphabet = file.readline().strip().split(' ')
 
-    alphabet = file.readline().removesuffix("\n").split(' ')    
+        _ = int(file.readline().strip())
+        final_states = [int(x) for x in file.readline().strip().split(' ') if x]
 
-    n = int(file.readline().removesuffix("\n"))
-    final_states = [int(x) for x in file.readline().removesuffix("\n").split(' ')]
+        states_count = int(file.readline().strip())
+        state_transitions = []
+        for _ in range(states_count):
+            state_transitions.append([int(x) for x in file.readline().strip().split(' ') if x])
 
-    states_count = int(file.readline()) 
-    state_transitions = []
-    for _ in range(states_count):
-        state_transitions.append([int(x) for x in file.readline().removesuffix("\n").split(' ')])
-        
-    file.close()
-        
     return states_count, alphabet, state_transitions, final_states
 
 def find_state_index(P: list, transitions: list):
@@ -198,7 +195,9 @@ class AlgoScene(Scene):
                         #       Change 'Found States Group' content 
                         if len(states) == 1:
                             self.play(Transform(states_group, VGroup(Tex(r'Found States: ')).align_on_border(LEFT).shift(UP * 0.4)))
-                        self.play(states_group.animate.add(Tex(f'{j}').next_to(states_group[-1], RIGHT)))
+                        new_state_tex = Tex(f'{j}').next_to(states_group[-1], RIGHT)
+                        self.play(FadeIn(new_state_tex))
+                        states_group.add(new_state_tex)
                         
                         #       Disable splitter highlight
                         self.play(FadeOut(splitter_frame))                    

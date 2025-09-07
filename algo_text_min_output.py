@@ -1,20 +1,17 @@
 FILE_NAME = "data.txt"
 
 def read_data(filename: str):
-    file = open(filename, "r+")
+    with open(filename, "r", encoding="utf-8") as file:
+        alphabet = file.readline().strip().split(' ')
 
-    alphabet = file.readline().removesuffix("\n").split(' ')    
+        _ = int(file.readline().strip())
+        final_states = [int(x) for x in file.readline().strip().split(' ') if x]
 
-    n = int(file.readline().removesuffix("\n"))
-    final_states = [int(x) for x in file.readline().removesuffix("\n").split(' ')]
+        states_count = int(file.readline().strip())
+        state_transitions = []
+        for _ in range(states_count):
+            state_transitions.append([int(x) for x in file.readline().strip().split(' ') if x])
 
-    states_count = int(file.readline()) 
-    state_transitions = []
-    for _ in range(states_count):
-        state_transitions.append([int(x) for x in file.readline().removesuffix("\n").split(' ')])
-        
-    file.close()
-        
     return states_count, alphabet, state_transitions, final_states
 
 def visualize_general_data(states_count, alphabet, state_transitions, final_states):
