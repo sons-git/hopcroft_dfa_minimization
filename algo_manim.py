@@ -64,13 +64,13 @@ class AlgoScene(Scene):
         self.wait(5)        
 
     def visualize_general_data(self, states_count, alphabet, state_transitions, final_states, title):
-        title = Title(title)
-        alphabet_tex = Tex(r'Alphabet: ', ' '.join(alphabet)).align_on_border(LEFT).shift(UP * 2)
-        states_tex = Tex(r'States count: ', str(states_count)).align_on_border(LEFT).shift(UP * 1.5)
-        final_states_tex = Tex(r'Final states: ', ' '.join(str(x) for x in final_states)).align_on_border(LEFT).shift(UP * 1)
-        transitions_table_tex = Tex(r'Transitions table:').align_on_border(LEFT).shift(UP * 0.5)
+        title_text = Text(title, weight=BOLD).to_edge(UP)
+        alphabet_tex = Text(f"Alphabet: {' '.join(alphabet)}").align_on_border(LEFT).shift(UP * 2)
+        states_tex = Text(f"States count: {states_count}").align_on_border(LEFT).shift(UP * 1.5)
+        final_states_tex = Text(f"Final states: {' '.join(str(x) for x in final_states)}").align_on_border(LEFT).shift(UP * 1)
+        transitions_table_tex = Text("Transitions table:").align_on_border(LEFT).shift(UP * 0.5)
 
-        self.add(title)
+        self.add(title_text)
         self.play(Create(alphabet_tex))
         self.play(Create(states_tex))
         self.play(Create(final_states_tex))
@@ -81,12 +81,19 @@ class AlgoScene(Scene):
     def construct_custom_table(self, data: list, alphabet: list):
         half_length = 0.6 * len(data)
         height = -1.6 + (0.4 * (len(alphabet) - 2))
-        transitions = [list(range(len(data)))]
-
+        # Build rows as strings so we can pass to Text via Table
+        header = [str(i) for i in range(len(data))]
+        rows = [header]
         for i in range(len(alphabet)):
-            transitions.append(["-" if x[i] == -1 else x[i] for x in data])
+            rows.append(["-" if x[i] == -1 else str(x[i]) for x in data])
 
-        table = Matrix(transitions).shift(DOWN * 2)
+        table = Table(
+            rows,
+            element_to_mobject=lambda s: Text(str(s), font_size=28),
+            include_outer_lines=True,
+            h_buff=0.5,
+            v_buff=0.35,
+        ).shift(DOWN * 2)
         separate_line = Line((-half_length, height, 0), (half_length, height, 0))
 
         self.play(Create(table))
@@ -108,41 +115,41 @@ class AlgoScene(Scene):
         self.clear()
 
         #       Title displaying
-        self.add(Title(f"Step №{step_number}"))
+        self.add(Text(f"Step #{step_number}", weight=BOLD).to_edge(UP))
 
         #       Alphabet displaying
-        alphabet_group = VGroup(Tex(r'Alphabet: '))
+        alphabet_group = VGroup(Text('Alphabet: '))
         for char in alphabet:
-            alphabet_group.add(Tex(f'{char}').next_to(alphabet_group[-1], RIGHT))
+            alphabet_group.add(Text(f'{char}').next_to(alphabet_group[-1], RIGHT))
         alphabet_group.align_on_border(LEFT).shift(UP * 2)
         self.display_step_input(alphabet_group, step_number)
 
         #       P displaying
-        P_group = VGroup(Tex(r'P: '))
+        P_group = VGroup(Text('P: '))
         for state in P:
-            P_group.add(Tex(f'{state}').next_to(P_group[-1], RIGHT))
+            P_group.add(Text(f'{state}').next_to(P_group[-1], RIGHT))
         P_group.align_on_border(RIGHT).shift(UP * 2)
         self.play(Create(P_group))
 
         #       C displaying
-        C_group = VGroup(Tex(r'C: '))
+        C_group = VGroup(Text('C: '))
         for splitter in C:
-            C_group.add(Tex(f'{splitter}').next_to(C_group[-1], RIGHT))
+            C_group.add(Text(f'{splitter}').next_to(C_group[-1], RIGHT))
         C_group.align_on_border(LEFT).shift(UP * 1.2)
         self.play(Create(C_group))
 
         #       L displaying
-        L_group = VGroup(Tex(r'L: '))
+        L_group = VGroup(Text('L: '))
         if len(L) == 0:
-            L_group.add(Tex(r'$\varnothing$').next_to(L_group[-1], RIGHT))
+            L_group.add(Text('∅').next_to(L_group[-1], RIGHT))
         for splitter in L:
-            L_group.add(Tex(f'{splitter}').next_to(L_group[-1], RIGHT))
+            L_group.add(Text(f'{splitter}').next_to(L_group[-1], RIGHT))
         L_group.align_on_border(RIGHT).shift(UP * 1.2)
         self.play(Create(L_group))
 
         #       Found states displaying
-        states_group = VGroup(Tex(r'Found States: '))
-        states_group.add(Tex(r'$\varnothing$').next_to(states_group[-1], RIGHT))
+        states_group = VGroup(Text('Found States: '))
+        states_group.add(Text('∅').next_to(states_group[-1], RIGHT))
         states_group.align_on_border(LEFT).shift(UP * 0.4)
         self.play(Create(states_group))
 
@@ -160,8 +167,9 @@ class AlgoScene(Scene):
         P_frame = SurroundingRectangle(P_group[1])
         self.play(Create(P_frame))
 
-        #       Create frame for table element
-        table_frame = SurroundingRectangle(table[0][len(state_transitions)])
+        #       Create frame for table element: first data cell (row 2, col 1)
+        table_cell = table.get_cell((2, 1))
+        table_frame = SurroundingRectangle(table_cell)
         self.play(Create(table_frame))
 
         for i in range(len(alphabet)):
@@ -180,7 +188,10 @@ class AlgoScene(Scene):
                     self.play(Transform(P_frame, SurroundingRectangle(P_group[P_idx + 1])))
 
                 for j in range(len(state_transitions)):
-                    self.play(Transform(table_frame, SurroundingRectangle(table[0][(i + 1) * len(state_transitions) + j])))
+                    # Highlight corresponding table cell (row offset by header row)
+                    row_idx = 2 + i
+                    col_idx = 1 + j
+                    self.play(Transform(table_frame, SurroundingRectangle(table.get_cell((row_idx, col_idx)))))
             
                     if state_transitions[j][i] in C and j in cls:
                         states.append(j)
@@ -194,8 +205,8 @@ class AlgoScene(Scene):
 
                         #       Change 'Found States Group' content 
                         if len(states) == 1:
-                            self.play(Transform(states_group, VGroup(Tex(r'Found States: ')).align_on_border(LEFT).shift(UP * 0.4)))
-                        new_state_tex = Tex(f'{j}').next_to(states_group[-1], RIGHT)
+                            self.play(Transform(states_group, VGroup(Text('Found States: ')).align_on_border(LEFT).shift(UP * 0.4)))
+                        new_state_tex = Text(f'{j}').next_to(states_group[-1], RIGHT)
                         self.play(FadeIn(new_state_tex))
                         states_group.add(new_state_tex)
                         
@@ -220,9 +231,9 @@ class AlgoScene(Scene):
                         P1.insert(cls_idx, B2)
 
                     #       Change P Group content 
-                    temp_group = VGroup(Tex(r"P: "))
+                    temp_group = VGroup(Text("P: "))
                     for state in P1:
-                        temp_group.add(Tex(f'{state}').next_to(temp_group[-1], RIGHT))
+                        temp_group.add(Text(f'{state}').next_to(temp_group[-1], RIGHT))
                     temp_group.align_on_border(RIGHT).shift(UP * 2)
                     self.play(Transform(P_group, temp_group))
 
@@ -243,17 +254,17 @@ class AlgoScene(Scene):
                             L.append(B2)            
 
                     #       Change 'L Group' content 
-                    temp_group = VGroup(Tex(r"L: "))
+                    temp_group = VGroup(Text("L: "))
                     for state in L:
-                        temp_group.add(Tex(f'{state}').next_to(temp_group[-1], RIGHT))
+                        temp_group.add(Text(f'{state}').next_to(temp_group[-1], RIGHT))
                     temp_group.align_on_border(RIGHT).shift(UP * 1.2)
                     self.play(Transform(L_group, temp_group))
 
 
                     if len(states) != 0:
                         #       Found states displaying
-                        temp_group = VGroup(Tex(r'Found States: '))
-                        temp_group.add(Tex(r'$\varnothing$').next_to(temp_group[-1], RIGHT))
+                        temp_group = VGroup(Text('Found States: '))
+                        temp_group.add(Text('∅').next_to(temp_group[-1], RIGHT))
                         temp_group.align_on_border(LEFT).shift(UP * 0.4)
                         self.play(Transform(states_group, temp_group))
                     
